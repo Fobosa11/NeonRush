@@ -1,0 +1,20 @@
+# --- Временные файлы сборки ---
+obj/
+tmp/
+temp/
+__pycache__/
+*.pyc
+*.class
+*.dex
+*.unaligned.apk
+
+# Промежуточные артефакты сборки APK (финальный подписанный APK лежит в dist/)
+build/apk/*.apk
+build/apk/compiled.zip
+
+# Логи и системный мусор
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

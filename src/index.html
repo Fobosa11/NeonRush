@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06030f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>NEON RUSH — 3D гипербайк</title>
+<style>
+:root{
+  --cyan:#3fe9ff; --pink:#ff3aa0; --gold:#ffd166; --violet:#8a4dff;
+  --bg:#06030f; --text:#e9f7ff;
+  --sa-t:env(safe-area-inset-top,0px); --sa-b:env(safe-area-inset-bottom,0px);
+  --sa-l:env(safe-area-inset-left,0px); --sa-r:env(safe-area-inset-right,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:"Segoe UI",Roboto,system-ui,-apple-system,Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;background:#06030f}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:3;
+  background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,0) 40%,rgba(4,0,12,.55) 100%);}
+#scanlines{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:.14;mix-blend-mode:overlay;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.14) 0 1px,rgba(0,0,0,0) 1px 3px)}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:6;background:#ff2d5a;opacity:0;transition:opacity .12s linear}
+.layer{position:fixed;inset:0;z-index:5;pointer-events:none}
+.hidden{display:none !important}
+
+/* ---------------- HUD ---------------- */
+#hud .hud-top{display:flex;justify-content:space-between;align-items:flex-start;
+  padding:calc(var(--sa-t) + 14px) calc(var(--sa-r) + 16px) 0 calc(var(--sa-l) + 16px)}
+.lbl{font-size:10px;letter-spacing:.22em;color:#8fb3c9;font-weight:700}
+.scorebox .val{font-size:clamp(30px,8.4vw,44px);line-height:1;font-weight:900;letter-spacing:.02em;
+  color:#fff;text-shadow:0 0 12px rgba(63,233,255,.85),0 0 34px rgba(63,233,255,.4);font-variant-numeric:tabular-nums}
+.energy{margin-top:8px;width:clamp(96px,26vw,150px);height:5px;border-radius:4px;background:rgba(120,180,220,.16);overflow:hidden;
+  box-shadow:inset 0 0 6px rgba(0,0,0,.6)}
+.energy i{display:block;height:100%;width:0%;border-radius:4px;
+  background:linear-gradient(90deg,var(--cyan),#a6f4ff);box-shadow:0 0 10px rgba(63,233,255,.9);transition:width .18s ease}
+.right-top{display:flex;align-items:center;gap:10px}
+.shields{display:flex;gap:5px}
+.sh{width:13px;height:13px;transform:rotate(45deg);border-radius:3px;border:1px solid rgba(63,233,255,.85);
+  background:linear-gradient(135deg,rgba(63,233,255,.95),rgba(138,77,255,.9));box-shadow:0 0 10px rgba(63,233,255,.8)}
+.sh.off{background:rgba(255,255,255,.05);border-color:rgba(140,180,200,.28);box-shadow:none}
+.iconbtn{pointer-events:auto;width:38px;height:38px;border-radius:11px;border:1px solid rgba(63,233,255,.4);
+  background:rgba(8,20,34,.55);color:#cdeeff;font-size:13px;font-weight:900;letter-spacing:1px;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.hud-bottom{position:absolute;right:calc(var(--sa-r) + 16px);bottom:calc(var(--sa-b) + 12px);text-align:right;opacity:.85}
+.hud-bottom .val{font-size:19px;font-weight:800;color:#bfeaff;font-variant-numeric:tabular-nums}
+.hud-bottom .val em{font-style:normal;font-size:10px;letter-spacing:.14em;color:#7fa6bd}
+.countdown{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:min(22vw,110px);font-weight:900;
+  letter-spacing:.04em;color:#fff;text-shadow:0 0 24px rgba(255,58,160,.9),0 0 70px rgba(63,233,255,.6);opacity:0;transform:scale(.7)}
+.countdown.show{opacity:1;transform:scale(1);transition:transform .18s ease-out,opacity .18s}
+
+/* ---------------- touch pad ---------------- */
+#touch{display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2.4vw,16px);
+  padding-bottom:calc(var(--sa-b) + 18px);z-index:7}
+.tbtn{pointer-events:auto;width:clamp(54px,15vw,66px);height:clamp(54px,15vw,66px);border-radius:50%;
+  border:1px solid rgba(63,233,255,.45);background:radial-gradient(circle at 50% 30%,rgba(63,233,255,.22),rgba(6,16,28,.42));
+  color:#dff7ff;font-size:23px;font-weight:800;backdrop-filter:blur(7px);
+  box-shadow:0 0 18px rgba(63,233,255,.18),inset 0 0 14px rgba(63,233,255,.14);
+  display:flex;align-items:center;justify-content:center;transition:transform .08s,background .1s}
+.tbtn:active{transform:scale(.92);background:radial-gradient(circle at 50% 30%,rgba(255,58,160,.35),rgba(30,6,24,.5))}
+.tbtn small{font-size:9px;letter-spacing:.1em;opacity:.75;position:absolute;margin-top:34px}
+
+/* ---------------- menu ---------------- */
+#menu{display:flex;align-items:flex-start;justify-content:center;pointer-events:auto;
+  padding-top:calc(var(--sa-t) + 5vh);
+  background:linear-gradient(180deg,rgba(6,3,15,.88) 0%,rgba(6,3,15,.62) 40%,rgba(6,3,15,.18) 66%,rgba(6,3,15,.72) 100%)}
+.menu-inner{width:min(92vw,460px);padding:calc(var(--sa-t) + 20px) 18px calc(var(--sa-b) + 18px);text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:clamp(12px,3vh,26px)}
+.kicker{font-size:10px;letter-spacing:.42em;color:#7fd6ff;font-weight:700;text-transform:uppercase;
+  text-shadow:0 0 14px rgba(63,233,255,.7)}
+.title{font-size:clamp(44px,15vw,96px);line-height:.86;font-weight:900;letter-spacing:.02em;text-transform:uppercase;
+  background:linear-gradient(175deg,#ffffff 4%,#9cf3ff 32%,#ff3aa0 68%,#ff9a3d 98%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(63,233,255,.5)) drop-shadow(0 0 44px rgba(255,58,160,.45));
+  margin-top:2px}
+.sub{font-size:clamp(11px,3.2vw,13px);letter-spacing:.16em;color:#a9c6da;text-transform:uppercase}
+.best{font-size:12px;letter-spacing:.2em;color:#84a4bb;display:flex;gap:10px;align-items:baseline}
+.best b{font-size:22px;color:#fff;letter-spacing:.02em;text-shadow:0 0 14px rgba(255,209,102,.7)}
+.best b.rec{color:var(--gold)}
+.btn{pointer-events:auto;border:0;border-radius:15px;padding:15px 34px;font-size:15px;font-weight:900;
+  letter-spacing:.16em;text-transform:uppercase;color:#eafcff;cursor:pointer;
+  border:1px solid rgba(63,233,255,.55);
+  background:linear-gradient(180deg,rgba(63,233,255,.26),rgba(63,233,255,.05));
+  box-shadow:0 0 26px rgba(63,233,255,.28),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .1s,box-shadow .15s}
+.btn:active{transform:scale(.96)}
+.btn.primary{border-color:rgba(255,58,160,.7);color:#fff;
+  background:linear-gradient(180deg,#ff3aa0,#b41268);box-shadow:0 0 34px rgba(255,58,160,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.btn.ghost{background:rgba(255,255,255,.04);border-color:rgba(180,210,230,.28);color:#bdd8e8;font-size:13px;padding:12px 24px;box-shadow:none}
+.btn.big{padding:19px 62px;font-size:19px;letter-spacing:.2em}
+.hints{display:flex;flex-direction:column;gap:7px;font-size:11px;letter-spacing:.12em;color:#9cb9cc;text-transform:uppercase}
+.hints>div{display:flex;align-items:center;justify-content:center;gap:8px}
+.key{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 6px;
+  border-radius:6px;border:1px solid rgba(63,233,255,.4);background:rgba(63,233,255,.08);color:#cdf4ff;font-size:12px}
+.settings{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.chip{pointer-events:auto;border-radius:999px;padding:9px 15px;font-size:10px;letter-spacing:.14em;font-weight:800;
+  border:1px solid rgba(140,190,220,.3);background:rgba(255,255,255,.04);color:#a9c8d9;text-transform:uppercase}
+.chip.on{border-color:rgba(63,233,255,.6);color:#dff8ff;background:rgba(63,233,255,.12);box-shadow:0 0 14px rgba(63,233,255,.2)}
+.foot{font-size:9.5px;letter-spacing:.16em;color:#5e7d92;text-transform:uppercase;line-height:1.7}
+
+/* ---------------- panels ---------------- */
+#over,#pause{display:flex;align-items:center;justify-content:center;pointer-events:auto;
+  background:rgba(4,1,12,.72);backdrop-filter:blur(9px)}
+.panel{width:min(90vw,400px);padding:28px 22px calc(24px + var(--sa-b));border-radius:22px;text-align:center;
+  border:1px solid rgba(63,233,255,.22);background:linear-gradient(180deg,rgba(22,10,44,.9),rgba(8,3,20,.94));
+  box-shadow:0 0 60px rgba(120,40,220,.28),inset 0 1px 0 rgba(255,255,255,.08);
+  display:flex;flex-direction:column;align-items:center;gap:12px}
+.bigscore{font-size:clamp(54px,17vw,78px);font-weight:900;line-height:1;letter-spacing:.01em;color:#fff;
+  text-shadow:0 0 22px rgba(63,233,255,.8),0 0 60px rgba(255,58,160,.5);font-variant-numeric:tabular-nums}
+.rowline{width:100%;display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:.18em;
+  color:#8fb0c6;text-transform:uppercase;padding:8px 4px;border-top:1px solid rgba(120,170,200,.14)}
+.rowline b{font-size:18px;color:#fff;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.rowline.small{font-size:9.5px}
+.rowline.small b{font-size:14px;color:#bfeaff}
+.badge{font-size:10px;font-weight:900;letter-spacing:.22em;padding:6px 12px;border-radius:999px;color:#1a0f00;
+  background:linear-gradient(90deg,var(--gold),#ffe9a8);box-shadow:0 0 22px rgba(255,209,102,.6)}
+.pause-title{font-size:26px;font-weight:900;letter-spacing:.16em;color:#eafaff;text-shadow:0 0 20px rgba(63,233,255,.5)}
+.panel .btn{width:100%}
+.menu-row{display:flex;gap:10px;width:100%}
+.menu-row .btn{flex:1;padding:13px 8px;font-size:12px}
+#selftest{position:fixed;left:0;bottom:0;z-index:99;font:10px/1.35 monospace;color:#7cffb2;background:rgba(0,0,0,.7);
+  padding:6px;max-width:100%;white-space:pre-wrap;pointer-events:none}
+#err{position:fixed;inset:0;z-index:100;display:none;padding:24px;background:#12000a;color:#ffb3c7;
+  font:12px/1.5 monospace;white-space:pre-wrap;overflow:auto}
+
+/* ---------------- compact layouts ---------------- */
+.panel{max-height:94vh;overflow-y:auto}
+.menu-inner{max-height:100vh;overflow-y:auto;align-items:center}
+@media (max-height:620px){
+  .menu-inner{gap:8px;padding-top:calc(var(--sa-t) + 8px)}
+  .title{font-size:clamp(30px,9.5vh,62px)}
+  .kicker{font-size:9px;letter-spacing:.3em}
+  .hints{display:none}
+  .btn{padding:11px 26px;font-size:13px}
+  .btn.big{padding:13px 44px;font-size:16px}
+  .foot{display:none}
+  .bigscore{font-size:clamp(34px,11vh,54px)}
+  .panel{padding:16px 18px;gap:8px}
+  .pause-title{font-size:20px}
+  .tbtn{width:52px;height:52px}
+}
+@media (min-width: 800px) and (orientation: landscape){
+  .title{font-size:clamp(40px,9vh,72px)}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="scanlines"></div>
+<div id="flash"></div>
+
+<div id="hud" class="layer hidden">
+  <div class="hud-top">
+    <div class="scorebox">
+      <div class="lbl">ОЧКИ</div>
+      <div class="val" id="score">0</div>
+      <div class="energy"><i id="energyFill"></i></div>
+    </div>
+    <div class="right-top">
+      <div class="shields" id="shields"></div>
+      <button id="pauseBtn" class="iconbtn" aria-label="Пауза">❚❚</button>
+    </div>
+  </div>
+  <div class="hud-bottom">
+    <div class="lbl">СКОРОСТЬ</div>
+    <div class="val"><span id="speed">0</span> <em>КМ/Ч</em></div>
+  </div>
+  <div id="countdown" class="countdown"></div>
+</div>
+
+<div id="touch" class="layer hidden">
+  <button class="tbtn" data-act="left">←</button>
+  <button class="tbtn" data-act="jump">↑</button>
+  <button class="tbtn" data-act="slide">↓</button>
+  <button class="tbtn" data-act="right">→</button>
+</div>
+
+<div id="menu" class="layer">
+  <div class="menu-inner">
+    <div class="kicker">3D ГИПЕРБАЙК · БЕСКОНЕЧНАЯ ТРАССА</div>
+    <h1 class="title">NEON<br>RUSH</h1>
+    <div class="sub">Держи полосу. Лови энергию. Не тормози.</div>
+    <div class="best">РЕКОРД <b id="menuBest">0</b></div>
+    <button id="playBtn" class="btn primary big">ИГРАТЬ</button>
+    <div class="hints">
+      <div><span class="key">←</span><span class="key">→</span> смена полосы</div>
+      <div><span class="key">↑</span> прыжок &nbsp;·&nbsp; <span class="key">↓</span> подкат</div>
+    </div>
+    <div class="settings">
+      <button id="soundBtn" class="chip on">ЗВУК: ВКЛ</button>
+      <button id="qualBtn" class="chip">ГРАФИКА: АВТО</button>
+    </div>
+    <div class="foot">Свайпы или кнопки · Работает без интернета</div>
+  </div>
+</div>
+
+<div id="pause" class="layer hidden">
+  <div class="panel">
+    <div class="pause-title">ПАУЗА</div>
+    <button id="resumeBtn" class="btn primary">ПРОДОЛЖИТЬ</button>
+    <div class="menu-row">
+      <button id="restartBtn" class="btn ghost">ЗАНОВО</button>
+      <button id="toMenuBtn" class="btn ghost">В МЕНЮ</button>
+    </div>
+  </div>
+</div>
+
+<div id="over" class="layer hidden">
+  <div class="panel">
+    <div class="kicker">ЗАЕЗД ОКОНЧЕН</div>
+    <div class="bigscore" id="overScore">0</div>
+    <div id="newRecord" class="badge hidden">НОВЫЙ РЕКОРД</div>
+    <div class="rowline"><span>Рекорд</span><b id="overBest">0</b></div>
+    <div class="rowline small"><span>Энергии собрано</span><b id="overCoins">0</b></div>
+    <div class="rowline small"><span>Дистанция</span><b id="overDist">0 м</b></div>
+    <button id="againBtn" class="btn primary">ЕЩЁ РАЗ</button>
+    <button id="menuBtn" class="btn ghost">В МЕНЮ</button>
+  </div>
+</div>
+
+<div id="selftest" style="display:none"></div>
+<div id="err"></div>
+
+<script src="../vendor/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
